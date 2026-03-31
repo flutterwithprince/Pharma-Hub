@@ -1,0 +1,74 @@
+Build a full-stack Pharmacy Management System web application with a clean, modern, and professional UI.
+
+Tech Stack:
+- Frontend: React.js (with Tailwind CSS for styling)
+- Backend: Node.js with Express
+- Database: MongoDB (use Mongoose)
+- Authentication: JWT-based login system
+
+Core Features:
+
+1. User Authentication
+- Admin login/logout system
+- Secure password handling
+- Role-based access (Admin/Staff)
+
+2. Medicine Management (Inventory)
+- Add new medicines with fields:
+  name, category, manufacturer, batch number, expiry date, price, stock quantity
+- Edit and delete medicines
+- Auto stock update after sales/purchase
+- Low stock alerts
+- Expiry alerts (highlight medicines close to expiry)
+
+3. Sales Management (Billing System)
+- Create new bill with multiple medicines
+- Auto-calculate total price
+- Generate invoice (PDF format preferred)
+- Update stock after sale
+- Search medicine during billing
+
+4. Purchase Management
+- Add supplier details
+- Record medicine purchases
+- Increase stock automatically
+- Maintain purchase history
+
+5. Search & Filter
+- Search medicines by name, category, or batch
+- Filter by expiry date or stock level
+
+6. Dashboard
+- Show key stats:
+  total medicines, low stock items, expired medicines, total sales
+- Graphs/charts for sales overview
+
+7. Reports
+- Sales report (daily, weekly, monthly)
+- Purchase report
+- Inventory report
+- Export reports (CSV/PDF)
+
+8. UI/UX Requirements
+- Clean and modern professional design
+- Responsive (mobile + desktop)
+- Sidebar navigation
+- Dashboard cards
+- Tables with sorting and pagination
+
+9. Additional Features
+- Notifications for low stock & expiry
+- Dark mode toggle (optional)
+- Proper error handling
+- Loading states and alerts
+
+10. Folder Structure
+- Separate frontend and backend folders
+- Use best practices for scalable architecture
+
+Deliverables:
+- Fully working code
+- README with setup instructions
+- API documentation
+
+Make the project suitable for a tech fest presentation with a polished UI and real-world usability.

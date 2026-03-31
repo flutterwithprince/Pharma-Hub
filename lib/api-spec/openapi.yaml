@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Pharmacy Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: medicines
+    description: Medicine inventory operations
+  - name: sales
+    description: Sales and billing operations
+  - name: purchases
+    description: Purchase management operations
+  - name: suppliers
+    description: Supplier management operations
+  - name: dashboard
+    description: Dashboard statistics and analytics
+  - name: reports
+    description: Reporting operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,538 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /medicines:
+    get:
+      operationId: getMedicines
+      tags: [medicines]
+      summary: Get all medicines
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: lowStock
+          in: query
+          schema:
+            type: boolean
+        - name: expired
+          in: query
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of medicines
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicineListResponse"
+
+    post:
+      operationId: createMedicine
+      tags: [medicines]
+      summary: Create a new medicine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMedicineRequest"
+      responses:
+        "201":
+          description: Medicine created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medicine"
+
+  /medicines/{id}:
+    get:
+      operationId: getMedicine
+      tags: [medicines]
+      summary: Get a medicine by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Medicine details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medicine"
+        "404":
+          description: Medicine not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      operationId: updateMedicine
+      tags: [medicines]
+      summary: Update a medicine
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMedicineRequest"
+      responses:
+        "200":
+          description: Medicine updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medicine"
+
+    delete:
+      operationId: deleteMedicine
+      tags: [medicines]
+      summary: Delete a medicine
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Medicine deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /sales:
+    get:
+      operationId: getSales
+      tags: [sales]
+      summary: Get all sales
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of sales
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaleListResponse"
+
+    post:
+      operationId: createSale
+      tags: [sales]
+      summary: Create a new sale / bill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSaleRequest"
+      responses:
+        "201":
+          description: Sale created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+
+  /sales/{id}:
+    get:
+      operationId: getSale
+      tags: [sales]
+      summary: Get sale by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sale details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+
+  /purchases:
+    get:
+      operationId: getPurchases
+      tags: [purchases]
+      summary: Get all purchases
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of purchases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseListResponse"
+
+    post:
+      operationId: createPurchase
+      tags: [purchases]
+      summary: Create a new purchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePurchaseRequest"
+      responses:
+        "201":
+          description: Purchase created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+
+  /purchases/{id}:
+    get:
+      operationId: getPurchase
+      tags: [purchases]
+      summary: Get purchase by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Purchase details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+
+  /suppliers:
+    get:
+      operationId: getSuppliers
+      tags: [suppliers]
+      summary: Get all suppliers
+      responses:
+        "200":
+          description: List of suppliers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Supplier"
+
+    post:
+      operationId: createSupplier
+      tags: [suppliers]
+      summary: Create a new supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSupplierRequest"
+      responses:
+        "201":
+          description: Supplier created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+
+  /suppliers/{id}:
+    put:
+      operationId: updateSupplier
+      tags: [suppliers]
+      summary: Update a supplier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSupplierRequest"
+      responses:
+        "200":
+          description: Supplier updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+
+    delete:
+      operationId: deleteSupplier
+      tags: [suppliers]
+      summary: Delete a supplier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Supplier deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/sales-chart:
+    get:
+      operationId: getSalesChart
+      tags: [dashboard]
+      summary: Get sales chart data
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, weekly, monthly]
+            default: monthly
+      responses:
+        "200":
+          description: Sales chart data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartDataPoint"
+
+  /dashboard/low-stock:
+    get:
+      operationId: getLowStockMedicines
+      tags: [dashboard]
+      summary: Get low stock medicines
+      responses:
+        "200":
+          description: Low stock medicines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Medicine"
+
+  /dashboard/expiring-soon:
+    get:
+      operationId: getExpiringSoonMedicines
+      tags: [dashboard]
+      summary: Get medicines expiring soon
+      responses:
+        "200":
+          description: Expiring medicines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Medicine"
+
+  /dashboard/recent-sales:
+    get:
+      operationId: getRecentSales
+      tags: [dashboard]
+      summary: Get recent sales activity
+      responses:
+        "200":
+          description: Recent sales
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sale"
+
+  /reports/sales:
+    get:
+      operationId: getSalesReport
+      tags: [reports]
+      summary: Get sales report
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, weekly, monthly]
+            default: monthly
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sales report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesReport"
+
+  /reports/purchases:
+    get:
+      operationId: getPurchasesReport
+      tags: [reports]
+      summary: Get purchases report
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Purchases report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchasesReport"
+
+  /reports/inventory:
+    get:
+      operationId: getInventoryReport
+      tags: [reports]
+      summary: Get inventory report
+      responses:
+        "200":
+          description: Inventory report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryReport"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +579,622 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required:
+        - user
+        - token
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, staff]
+        email:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - username
+        - name
+        - role
+
+    Medicine:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        manufacturer:
+          type: string
+        batchNumber:
+          type: string
+        expiryDate:
+          type: string
+        price:
+          type: number
+        stockQuantity:
+          type: integer
+        minStockLevel:
+          type: integer
+        unit:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - category
+        - manufacturer
+        - batchNumber
+        - expiryDate
+        - price
+        - stockQuantity
+        - minStockLevel
+        - unit
+
+    CreateMedicineRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        manufacturer:
+          type: string
+        batchNumber:
+          type: string
+        expiryDate:
+          type: string
+        price:
+          type: number
+        stockQuantity:
+          type: integer
+        minStockLevel:
+          type: integer
+        unit:
+          type: string
+        description:
+          type: string
+      required:
+        - name
+        - category
+        - manufacturer
+        - batchNumber
+        - expiryDate
+        - price
+        - stockQuantity
+        - minStockLevel
+        - unit
+
+    UpdateMedicineRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        manufacturer:
+          type: string
+        batchNumber:
+          type: string
+        expiryDate:
+          type: string
+        price:
+          type: number
+        stockQuantity:
+          type: integer
+        minStockLevel:
+          type: integer
+        unit:
+          type: string
+        description:
+          type: string
+
+    MedicineListResponse:
+      type: object
+      properties:
+        medicines:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medicine"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - medicines
+        - total
+        - page
+        - limit
+        - totalPages
+
+    SaleItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        medicineId:
+          type: integer
+        medicineName:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+        totalPrice:
+          type: number
+      required:
+        - medicineId
+        - medicineName
+        - quantity
+        - unitPrice
+        - totalPrice
+
+    Sale:
+      type: object
+      properties:
+        id:
+          type: integer
+        invoiceNumber:
+          type: string
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleItem"
+        subtotal:
+          type: number
+        discount:
+          type: number
+        tax:
+          type: number
+        totalAmount:
+          type: number
+        paymentMethod:
+          type: string
+          enum: [cash, card, upi]
+        notes:
+          type: string
+        createdAt:
+          type: string
+        createdBy:
+          type: string
+      required:
+        - id
+        - invoiceNumber
+        - items
+        - subtotal
+        - totalAmount
+        - paymentMethod
+        - createdAt
+
+    CreateSaleRequest:
+      type: object
+      properties:
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              medicineId:
+                type: integer
+              quantity:
+                type: integer
+            required:
+              - medicineId
+              - quantity
+        discount:
+          type: number
+        tax:
+          type: number
+        paymentMethod:
+          type: string
+          enum: [cash, card, upi]
+        notes:
+          type: string
+      required:
+        - items
+        - paymentMethod
+
+    SaleListResponse:
+      type: object
+      properties:
+        sales:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sale"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - sales
+        - total
+        - page
+        - limit
+        - totalPages
+
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        contactPerson:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        gstNumber:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - phone
+
+    CreateSupplierRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        contactPerson:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        gstNumber:
+          type: string
+      required:
+        - name
+        - phone
+
+    PurchaseItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        medicineId:
+          type: integer
+        medicineName:
+          type: string
+        quantity:
+          type: integer
+        unitCost:
+          type: number
+        totalCost:
+          type: number
+        batchNumber:
+          type: string
+        expiryDate:
+          type: string
+      required:
+        - medicineId
+        - medicineName
+        - quantity
+        - unitCost
+        - totalCost
+
+    Purchase:
+      type: object
+      properties:
+        id:
+          type: integer
+        purchaseNumber:
+          type: string
+        supplierId:
+          type: integer
+        supplierName:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PurchaseItem"
+        totalAmount:
+          type: number
+        invoiceNumber:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+        createdBy:
+          type: string
+      required:
+        - id
+        - purchaseNumber
+        - supplierId
+        - supplierName
+        - items
+        - totalAmount
+        - createdAt
+
+    CreatePurchaseRequest:
+      type: object
+      properties:
+        supplierId:
+          type: integer
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              medicineId:
+                type: integer
+              quantity:
+                type: integer
+              unitCost:
+                type: number
+              batchNumber:
+                type: string
+              expiryDate:
+                type: string
+            required:
+              - medicineId
+              - quantity
+              - unitCost
+        invoiceNumber:
+          type: string
+        notes:
+          type: string
+      required:
+        - supplierId
+        - items
+
+    PurchaseListResponse:
+      type: object
+      properties:
+        purchases:
+          type: array
+          items:
+            $ref: "#/components/schemas/Purchase"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - purchases
+        - total
+        - page
+        - limit
+        - totalPages
+
+    DashboardStats:
+      type: object
+      properties:
+        totalMedicines:
+          type: integer
+        lowStockCount:
+          type: integer
+        expiredCount:
+          type: integer
+        expiringSoonCount:
+          type: integer
+        totalSalesToday:
+          type: number
+        totalSalesThisMonth:
+          type: number
+        totalPurchasesThisMonth:
+          type: number
+        totalRevenue:
+          type: number
+        totalTransactions:
+          type: integer
+      required:
+        - totalMedicines
+        - lowStockCount
+        - expiredCount
+        - expiringSoonCount
+        - totalSalesToday
+        - totalSalesThisMonth
+        - totalPurchasesThisMonth
+        - totalRevenue
+        - totalTransactions
+
+    ChartDataPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        sales:
+          type: number
+        purchases:
+          type: number
+        transactions:
+          type: integer
+      required:
+        - label
+        - sales
+        - purchases
+        - transactions
+
+    SalesReport:
+      type: object
+      properties:
+        period:
+          type: string
+        totalSales:
+          type: number
+        totalTransactions:
+          type: integer
+        averageOrderValue:
+          type: number
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        topMedicines:
+          type: array
+          items:
+            type: object
+            properties:
+              medicineName:
+                type: string
+              totalQuantity:
+                type: integer
+              totalRevenue:
+                type: number
+            required:
+              - medicineName
+              - totalQuantity
+              - totalRevenue
+      required:
+        - period
+        - totalSales
+        - totalTransactions
+        - averageOrderValue
+        - data
+        - topMedicines
+
+    PurchasesReport:
+      type: object
+      properties:
+        totalPurchases:
+          type: number
+        totalOrders:
+          type: integer
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        topSuppliers:
+          type: array
+          items:
+            type: object
+            properties:
+              supplierName:
+                type: string
+              totalOrders:
+                type: integer
+              totalAmount:
+                type: number
+            required:
+              - supplierName
+              - totalOrders
+              - totalAmount
+      required:
+        - totalPurchases
+        - totalOrders
+        - data
+        - topSuppliers
+
+    InventoryReport:
+      type: object
+      properties:
+        totalMedicines:
+          type: integer
+        totalStockValue:
+          type: number
+        lowStockItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medicine"
+        expiredItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medicine"
+        expiringSoonItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medicine"
+        categoryBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+              count:
+                type: integer
+              stockValue:
+                type: number
+            required:
+              - category
+              - count
+              - stockValue
+      required:
+        - totalMedicines
+        - totalStockValue
+        - lowStockItems
+        - expiredItems
+        - expiringSoonItems
+        - categoryBreakdown
