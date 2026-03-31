@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { medicinesTable, salesTable, purchasesTable } from "@workspace/db/schema";
-import { sql, lte, gte, and } from "drizzle-orm";
+import { medicinesTable, salesTable, purchasesTable, suppliersTable } from "@workspace/db/schema";
+import { sql, lte, gte, and, desc, eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -46,29 +46,21 @@ router.get("/sales", async (req, res) => {
     }
 
     const conditions = [gte(salesTable.createdAt, start), lte(salesTable.createdAt, end)];
+    const fmtSql = sql.raw(`'${dateFormat}'`);
 
-    const [chartData, totals, topMedicines] = await Promise.all([
+    const [chartData, totals] = await Promise.all([
       db.select({
-        label: sql<string>`to_char(${salesTable.createdAt}, ${dateFormat})`,
+        label: sql<string>`to_char(${salesTable.createdAt}, ${fmtSql})`,
         sales: sql<number>`coalesce(sum(${salesTable.totalAmount}::numeric), 0)`,
-        purchases: sql<number>`0`,
         transactions: sql<number>`count(*)::int`,
       }).from(salesTable)
         .where(and(...conditions))
-        .groupBy(sql`to_char(${salesTable.createdAt}, ${dateFormat})`)
-        .orderBy(sql`to_char(${salesTable.createdAt}, ${dateFormat})`),
+        .groupBy(sql`to_char(${salesTable.createdAt}, ${fmtSql})`)
+        .orderBy(sql`to_char(${salesTable.createdAt}, ${fmtSql})`),
       db.select({
         totalSales: sql<number>`coalesce(sum(${salesTable.totalAmount}::numeric), 0)`,
         totalTransactions: sql<number>`count(*)::int`,
       }).from(salesTable).where(and(...conditions)),
-      db.select({
-        medicineName: sql<string>`item->>'medicineName'`,
-        totalQuantity: sql<number>`sum((item->>'quantity')::int)`,
-        totalRevenue: sql<number>`sum((item->>'totalPrice')::numeric)`,
-      }).from(salesTable, {}).where(and(...conditions))
-        .from(salesTable)
-        .where(and(...conditions))
-        .limit(10),
     ]);
 
     const totalSales = parseFloat(totals[0]?.totalSales as any) || 0;
@@ -102,7 +94,7 @@ router.get("/purchases", async (req, res) => {
 
     const conditions = [gte(purchasesTable.createdAt, start), lte(purchasesTable.createdAt, end)];
 
-    const [chartData, totals] = await Promise.all([
+    const [chartData, totals, topSuppliers] = await Promise.all([
       db.select({
         label: sql<string>`to_char(${purchasesTable.createdAt}, 'YYYY-MM')`,
         purchases: sql<number>`coalesce(sum(${purchasesTable.totalAmount}::numeric), 0)`,
@@ -115,6 +107,17 @@ router.get("/purchases", async (req, res) => {
         totalPurchases: sql<number>`coalesce(sum(${purchasesTable.totalAmount}::numeric), 0)`,
         totalOrders: sql<number>`count(*)::int`,
       }).from(purchasesTable).where(and(...conditions)),
+      db.select({
+        supplierId: purchasesTable.supplierId,
+        supplierName: suppliersTable.name,
+        totalAmount: sql<number>`coalesce(sum(${purchasesTable.totalAmount}::numeric), 0)`,
+        totalOrders: sql<number>`count(*)::int`,
+      }).from(purchasesTable)
+        .leftJoin(suppliersTable, eq(purchasesTable.supplierId, suppliersTable.id))
+        .where(and(...conditions))
+        .groupBy(purchasesTable.supplierId, suppliersTable.name)
+        .orderBy(sql`sum(${purchasesTable.totalAmount}::numeric) desc`)
+        .limit(10),
     ]);
 
     res.json({
@@ -126,7 +129,11 @@ router.get("/purchases", async (req, res) => {
         purchases: parseFloat(d.purchases as any) || 0,
         transactions: d.transactions,
       })),
-      topSuppliers: [],
+      topSuppliers: topSuppliers.map(s => ({
+        supplierName: s.supplierName || "Unknown",
+        totalAmount: parseFloat(s.totalAmount as any) || 0,
+        totalOrders: s.totalOrders,
+      })),
     });
   } catch (err) {
     req.log.error({ err }, "Purchases report error");

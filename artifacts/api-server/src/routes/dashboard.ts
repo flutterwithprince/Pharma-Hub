@@ -89,7 +89,6 @@ router.get("/sales-chart", async (req, res) => {
 
     let dateFormat: string;
     let startDate: Date;
-    const now = new Date();
 
     if (period === "daily") {
       dateFormat = "YYYY-MM-DD";
@@ -105,22 +104,25 @@ router.get("/sales-chart", async (req, res) => {
       startDate.setFullYear(startDate.getFullYear() - 1);
     }
 
+    // Use sql.raw so PostgreSQL gets a literal format string (not a parameter)
+    const fmtSql = sql.raw(`'${dateFormat}'`);
+
     const [salesData, purchasesData] = await Promise.all([
       db.select({
-        label: sql<string>`to_char(${salesTable.createdAt}, ${dateFormat})`,
+        label: sql<string>`to_char(${salesTable.createdAt}, ${fmtSql})`,
         sales: sql<number>`coalesce(sum(${salesTable.totalAmount}::numeric), 0)`,
         transactions: sql<number>`count(*)::int`,
       }).from(salesTable)
         .where(gte(salesTable.createdAt, startDate))
-        .groupBy(sql`to_char(${salesTable.createdAt}, ${dateFormat})`)
-        .orderBy(sql`to_char(${salesTable.createdAt}, ${dateFormat})`),
+        .groupBy(sql`to_char(${salesTable.createdAt}, ${fmtSql})`)
+        .orderBy(sql`to_char(${salesTable.createdAt}, ${fmtSql})`),
       db.select({
-        label: sql<string>`to_char(${purchasesTable.createdAt}, ${dateFormat})`,
+        label: sql<string>`to_char(${purchasesTable.createdAt}, ${fmtSql})`,
         purchases: sql<number>`coalesce(sum(${purchasesTable.totalAmount}::numeric), 0)`,
       }).from(purchasesTable)
         .where(gte(purchasesTable.createdAt, startDate))
-        .groupBy(sql`to_char(${purchasesTable.createdAt}, ${dateFormat})`)
-        .orderBy(sql`to_char(${purchasesTable.createdAt}, ${dateFormat})`),
+        .groupBy(sql`to_char(${purchasesTable.createdAt}, ${fmtSql})`)
+        .orderBy(sql`to_char(${purchasesTable.createdAt}, ${fmtSql})`),
     ]);
 
     const purchasesMap = new Map(purchasesData.map(p => [p.label, parseFloat(p.purchases as any) || 0]));
