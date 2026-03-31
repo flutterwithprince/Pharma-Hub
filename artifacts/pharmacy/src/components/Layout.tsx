@@ -1,5 +1,4 @@
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@/contexts/AuthContext";
 import { 
   LayoutDashboard, 
   Pill, 
@@ -7,10 +6,8 @@ import {
   Truck, 
   Building2, 
   BarChart3,
-  LogOut,
   Moon,
   Sun,
-  Menu
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
@@ -25,20 +22,17 @@ import {
   SidebarMenuButton,
   SidebarProvider,
   SidebarTrigger,
-  SidebarFooter
 } from "@/components/ui/sidebar";
 import { useGetDashboardStats } from "@workspace/api-client-react";
 import { Badge } from "@/components/ui/badge";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { logout, user } = useAuth();
   const { theme, setTheme } = useTheme();
 
   const { data: stats } = useGetDashboardStats({
     query: {
-      enabled: !!user,
-      refetchInterval: 30000, // Refresh every 30s for badges
+      refetchInterval: 30000,
     }
   });
 
@@ -48,7 +42,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
       href: "/medicines", 
       label: "Inventory", 
       icon: Pill,
-      badge: stats?.lowStockCount ? <Badge variant="destructive" className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px]">{stats.lowStockCount}</Badge> : null
+      badge: stats?.lowStockCount ? (
+        <Badge variant="destructive" className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px]">
+          {stats.lowStockCount}
+        </Badge>
+      ) : null,
     },
     { href: "/sales", label: "Sales & Billing", icon: ShoppingCart },
     { href: "/purchases", label: "Purchases", icon: Truck },
@@ -93,17 +91,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
-          <SidebarFooter className="border-t p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex flex-col text-sm">
-                <span className="font-semibold">{user?.name}</span>
-                <span className="text-muted-foreground text-xs capitalize">{user?.role}</span>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => logout()} title="Logout">
-                <LogOut className="w-4 h-4" />
-              </Button>
-            </div>
-          </SidebarFooter>
         </Sidebar>
 
         <div className="flex flex-col flex-1 min-w-0">
